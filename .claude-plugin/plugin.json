@@ -1,0 +1,6 @@
+{
+  "name": "prompt-bar",
+  "version": "0.9.0",
+  "description": "One bar above the prompt: context and usage-limit meters, prompt cache timer, Master prompt button, and a Claude mascot that dances to the running task.",
+  "types": "./types/index.d.ts"
+}
