@@ -7,7 +7,7 @@ A Claude Code mod that draws one bar above the prompt box, in the terminal and t
 At the prompt of a terminal session:
 
 ```
-/plugin install prompt-bar --marketplace RoeiGill/claude-prompt-bar
+/plugin install prompt-bar --marketplace RoeiGill/claude-help-bar
 ```
 
 Answer `y` to add the marketplace, then pick a scope.
@@ -15,11 +15,11 @@ Answer `y` to add the marketplace, then pick a scope.
 From a shell:
 
 ```
-claude plugin install prompt-bar --marketplace RoeiGill/claude-prompt-bar
+claude plugin install prompt-bar --marketplace RoeiGill/claude-help-bar
 ```
 
 In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace
-with `RoeiGill/claude-prompt-bar`, then Add plugin.
+with `RoeiGill/claude-help-bar`, then Add plugin.
 
 ## What it shows
 
