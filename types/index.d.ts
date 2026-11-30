@@ -12,6 +12,7 @@ export type Figures = {
 /** What Claude is up to, as the mascot shows it. */
 export type Activity =
   | 'sleeping'
+  | 'idle'
   | 'thinking'
   | 'reading'
   | 'editing'
@@ -36,6 +37,8 @@ declare module 'claude-code' {
       original: string | null
       /** What the newest running tool call is doing, for the mascot; null when none runs. */
       tool: Activity | null
+      /** True until a few minutes pass with no message; the mascot sleeps when false. */
+      isAwake: boolean
       /** The mascot's spot while it walks along the top lane; null while it sits in its corner. */
       walk: Walk | null
     }

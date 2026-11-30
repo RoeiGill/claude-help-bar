@@ -93,6 +93,13 @@ const DANCES: Record<Activity, { css: string; props?: string; behind?: string }>
       '.z{opacity:0;animation:float 3.6s ease-out infinite}.z2{animation-delay:1.2s}.z3{animation-delay:2.4s}@keyframes float{0%{opacity:0;transform:translate(0,2px)}20%{opacity:1}100%{opacity:0;transform:translate(4px,-6px)}}',
     behind: `<g ${FONT} font-weight="800" fill="${LAVENDER}"><text class="z" x="14" y="0" font-size="4">z</text><text class="z z2" x="15" y="0" font-size="3.2">z</text><text class="z z3" x="16" y="0" font-size="2.6">z</text></g>`,
   },
+  // Up and waiting: swaying with a little hop, looking around, waving now and then.
+  idle: {
+    css:
+      '.s{animation:fidget 4s ease-in-out infinite}@keyframes fidget{0%,50%,100%{transform:translate(0,0) rotate(0)}12%{transform:translate(-1.2px,0) rotate(-5deg)}32%{transform:translate(1.2px,0) rotate(5deg)}62%,74%{transform:translate(0,0) scale(1.05,.92)}68%{transform:translate(0,-2px) scale(.97,1.04)}}' +
+      '.e{animation:glance 4s steps(1,end) infinite}@keyframes glance{0%,50%,100%{transform:translateX(0)}12%{transform:translateX(-.9px)}32%{transform:translateX(.9px)}}' +
+      '.ar{animation:hello 4s ease-in-out infinite}@keyframes hello{0%,76%,100%{transform:translateY(0)}80%,88%{transform:translateY(-2.6px)}84%,92%{transform:translateY(-.8px)}}',
+  },
   // Rocks slowly, eyes darting up, thought dots popping one by one.
   thinking: {
     css:
@@ -202,6 +209,8 @@ const WANDERS: Record<Activity, string> = {
     steps(1.6, 0.5) +
     swing(1.6, 0.4) +
     '.s{animation:wdoze 3.2s ease-in-out infinite}@keyframes wdoze{0%,100%{transform:translateY(.6px) scale(1.04,.88) rotate(-2.5deg)}50%{transform:translateY(.3px) scale(1.05,.92) rotate(2.5deg)}}',
+  // An easy stroll, still looking around and waving.
+  idle: steps(0.8) + swing(0.8, 0.5) + bob(0.8, 0.4),
   // Pacing while it ponders: unhurried steps, a slow rock, thought dots still popping.
   thinking:
     steps(1) +
@@ -311,6 +320,7 @@ export function gradientColors(text: string, stops = BUTTON_STOPS) {
 /** The terminal draws no Svg: Claude Code's block face, arms up while busy, and a sign per activity. */
 export const TERMINAL_FACE: Record<Activity, string> = {
   sleeping: '▐▛███▜▌ zz',
+  idle: '▐▛███▜▌',
   thinking: '▐▛███▜▌ …',
   reading: '▝▜███▛▘ ◔',
   editing: '▝▜███▛▘ ✎',

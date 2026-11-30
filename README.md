@@ -27,7 +27,7 @@ with `RoeiGill/claude-prompt-bar`, then Add plugin.
 - **Cache**: `Cache warm 47m` for one hour after the last request of the conversation, then `Cache cold`.
 - **Claude**: the spark in the right corner dances to what runs right now, in the main thread or a subagent:
   reading, editing, running, browsing, delegating, working, or thinking between tools. With nothing running it
-  falls asleep. The terminal shows a spark glyph with a sign per activity. Now and then it wanders along the top of the
+  waits, and falls asleep after three minutes with no messages. The terminal shows a spark glyph with a sign per activity. Now and then it wanders along the top of the
   bar in the desktop app; `/wander off` keeps it in its corner, `/wander on` lets it walk again.
 - **Master prompt**: rewrites the draft in the prompt box into a stronger prompt. It never sends it. **Restore draft** brings your text back.
 

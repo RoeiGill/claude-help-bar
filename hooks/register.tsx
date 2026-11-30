@@ -11,6 +11,8 @@ const REWRITE_MODEL = 'sonnet'
 const REWRITE_MAX_TOKENS = 8000
 const CACHE_MS = 60 * 60_000
 const REFRESH_MS = 15_000
+/** How long after the last message the mascot stays up before it falls asleep. */
+const SLEEP_AFTER_MS = 3 * 60_000
 
 const SYSTEM = `You rewrite a draft prompt that a person is about to send to Claude Code, an AI coding agent. Make it a stronger, more ambitious prompt.
 
@@ -51,6 +53,16 @@ const original = atom(
   null,
 )
 const tool = atom({ plugin: 'prompt-bar', key: 'tool' } as const, null)
+const isAwake = atom({ plugin: 'prompt-bar', key: 'isAwake' } as const, false)
+
+let dozing: { cancel: () => void } | undefined
+
+/** A message went by: the mascot is up, and the countdown to its nap starts over. */
+async function stayAwake($: EngineInterface) {
+  dozing?.cancel()
+  dozing = $.clock.after(SLEEP_AFTER_MS, () => update($, isAwake, () => false))
+  await update($, isAwake, () => true)
+}
 
 /** Tool calls running now, main thread and subagents alike, oldest first. */
 const running = new Map<string, Activity>()
@@ -58,7 +70,7 @@ const running = new Map<string, Activity>()
 const walk = atom({ plugin: 'prompt-bar', key: 'walk' } as const, null)
 
 /** How long the mascot sits between walks: a random wait in this range. */
-const WALK_EVERY_MS = [60_000, 180_000] as const
+const WALK_EVERY_MS = [30_000, 90_000] as const
 /**
  * TEMPORARY, for checking the walk by eye: every 10 seconds, whether or not anything
  * happened. Set back to false when done.
@@ -418,6 +430,8 @@ export const register: Register = on => {
     // A reload in the middle of a rewrite would otherwise leave it busy.
     await update($, isRewriting, () => false)
     running.clear()
+    dozing?.cancel()
+    await update($, isAwake, () => false)
     stepping?.cancel()
     await update($, walk, () => null)
     scheduleWalk($)
@@ -504,6 +518,7 @@ export const register: Register = on => {
   // Once a prompt goes out, the draft behind it is no longer worth offering.
   on('prompt.submit', async ($, e, next) => {
     hasStirred = true
+    await stayAwake($)
     await update($, original, () => null)
     await update($, unplaced, () => null)
 
@@ -521,6 +536,7 @@ export const register: Register = on => {
       return await next(e)
     } finally {
       running.delete(id)
+      await stayAwake($)
       await showTool($)
     }
   })
@@ -549,6 +565,7 @@ export const register: Register = on => {
     hasStirred = true
     const startedAt = await $.clock.now()
     const result = yield* next(e)
+    await stayAwake($)
 
     if (e.agentId === undefined && result.usage !== null) {
       await $.store.set(`cache:${await $.session.id()}`, startedAt)
@@ -570,6 +587,7 @@ export const register: Register = on => {
     const before = await read($, original)
     const current = await read($, tool)
     const spot = await read($, walk)
+    const awake = await read($, isAwake)
     const { Box, Button, Text } = $.ui.resolve(e)
     const isTerminal = e.surface === 'terminal'
     barColumns = e.props.bodyColumns
@@ -580,10 +598,11 @@ export const register: Register = on => {
       mascotPx = Math.min(MASCOT_PX, Math.max(1, Math.floor(e.props.maxRows / 2)) * ROW_PX)
     }
 
-    // A running tool sets the dance; a turn with none is thinking; nothing at all is sleep.
+    // A running tool sets the dance; a turn with none is thinking; after that
+    // it idles, and sleeps once no message has gone by for a while.
     const activity: Activity = isBusy
       ? 'rewriting'
-      : (current ?? (e.props.isWorking ? 'thinking' : 'sleeping'))
+      : (current ?? (e.props.isWorking ? 'thinking' : awake ? 'idle' : 'sleeping'))
 
     const meter = (name: string, percent: number | null) => {
       const used = percent === null ? 0 : Math.min(percent, 100)
@@ -773,16 +792,27 @@ export const register: Register = on => {
     }
 
     const row = (
+      // The mascot keeps the right end: the meters and buttons wrap among themselves in
+      // the room left of it, so a narrow bar (a side panel open) never sends it to a new line.
       <Box
         key="row"
         flexDirection="row"
-        flexWrap="wrap"
         columnGap={2}
         // On the desktop the mascot makes the row tall; the meters and buttons sit on its
         // floor beside the mascot's feet, close to the prompt box, not halfway up.
         alignItems={e.surface === 'desktop' ? 'flex-end' : 'center'}
         width={e.props.bodyColumns}
       >
+        <Box
+          key="items"
+          flexDirection="row"
+          flexWrap="wrap"
+          columnGap={2}
+          alignItems="center"
+          flexGrow={1}
+          flexShrink={1}
+          minWidth={0}
+        >
         {meter('Context', now.context)}
         {meter('5h', now.fiveHour)}
         {meter('7d', now.sevenDay)}
@@ -810,7 +840,10 @@ export const register: Register = on => {
             onPress={() => update($, unplaced, () => null)}
           />
         )}
-        {mascot()}
+        </Box>
+        <Box key="mascot-spot" flexShrink={0}>
+          {mascot()}
+        </Box>
       </Box>
     )
 

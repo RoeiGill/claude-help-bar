@@ -232,7 +232,7 @@ for (const surface of SURFACES) {
   })
 }
 
-test('the mascot dances to the running tool and sleeps when idle', async ($, on) => {
+test('the mascot dances to the running tool and sleeps three minutes after the last message', async ($, on) => {
   const seen = world(on)
   let release = () => {}
   const gate = new Promise<void>(resolve => (release = resolve))
@@ -255,7 +255,13 @@ test('the mascot dances to the running tool and sleeps when idle', async ($, on)
 
   release()
   await call.catch(() => {})
+  expect(await mascot()).toBe('Claude idle')
+  await seen.clock.advance(3 * 60_000 - 1_000)
+  expect(await mascot()).toBe('Claude idle')
+  await seen.clock.advance(1_000)
   expect(await mascot()).toBe('Claude sleeping')
+  await $.prompt.submit({ text: 'hi', origin: { kind: 'composer' }, wait: false })
+  expect(await mascot()).toBe('Claude idle')
   await ui.unmount()
 })
 
@@ -270,7 +276,7 @@ test('after some activity the mascot walks around the bar and comes home', async
   await seen.clock.advance(400_000)
   expect(await alts()).not.toContain('Claude walking')
 
-  // A model step stirs it; within the longest wait (three minutes) it sets off.
+  // A model step stirs it; within the longest wait (a minute and a half) it sets off.
   await step($)
   let out = await alts()
 
@@ -287,6 +293,7 @@ test('after some activity the mascot walks around the bar and comes home', async
     await seen.clock.advance(1_000)
   }
 
+  await seen.clock.advance(3 * 60_000)
   const home = await alts()
   expect(home).not.toContain('Claude walking')
   expect(home.some(alt => alt.startsWith('Claude sleeping'))).toBe(true)
@@ -315,6 +322,9 @@ test('the walk wanders the top lane only, at one fixed size, and keeps its dance
       columns = 40
       await ui.redraw({ ...BAND.props, bodyColumns: columns })
     }
+
+    // A message now and then keeps it awake, so its drawing stays the same.
+    if (tick % 1000 === 999) await step($)
 
     await seen.clock.advance(70)
     const box = await ui.find({ key: 'walker' })
@@ -347,8 +357,9 @@ test('the walk wanders the top lane only, at one fixed size, and keeps its dance
   expect(ways.some((way, i) => i > 0 && way !== ways[i - 1])).toBe(true)
   // One drawing for the whole walk, so its dance never restarts (no tool ran, so no new activity).
   expect(sources.size).toBe(1)
-  // Idle, it sleepwalks: the sleeping dance with its wander gait.
-  expect([...sources][0]).toContain('wdoze')
+  // Between messages it strolls in the idle gait.
+  expect([...sources][0]).toContain('glance')
+  expect([...sources][0]).toContain('wstep')
   await ui.unmount()
 })
 
